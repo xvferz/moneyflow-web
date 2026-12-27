@@ -79,6 +79,8 @@ const TABS: TabDefinition[] = [
   { key: 'wallets', label: 'Dompet', sidebarLabel: 'Dompet & Data', icon: Wallet },
 ];
 
+const assetUrl = (file: string) => `${import.meta.env.BASE_URL}${file}`;
+
 function dueKey(rule: RecurringRule): string {
   return `${rule.id}|${rule.next_run_date}`;
 }
@@ -443,7 +445,7 @@ export default function App() {
       <div className="app-root">
         {loading ? (
           <div className="app-state" role="status" aria-live="polite">
-            <img src="/brand-mark.png" alt="" className="app-state-logo" draggable={false} />
+            <img src={assetUrl('brand-mark.png')} alt="" className="app-state-logo" draggable={false} />
             <p className="app-state-title">MoneyFlow</p>
             <p className="app-state-text">
               <LoaderCircle size={15} className="spin" aria-hidden="true" />
@@ -452,7 +454,7 @@ export default function App() {
           </div>
         ) : errorMsg ? (
           <div className="app-state" role="alert">
-            <img src="/brand-mark.png" alt="" className="app-state-logo" draggable={false} />
+            <img src={assetUrl('brand-mark.png')} alt="" className="app-state-logo" draggable={false} />
             <h1 className="app-state-title">Gagal memuat data</h1>
             <p className="app-state-text">{errorMsg}</p>
             <Button
@@ -484,7 +486,7 @@ export default function App() {
               <aside className="sidebar">
                 <div className="sidebar-brand">
                   <img
-                    src="/brand-mark.png"
+                    src={assetUrl('brand-mark.png')}
                     alt=""
                     className="sidebar-logo"
                     draggable={false}
@@ -634,7 +636,7 @@ export default function App() {
         {showSplash ? (
           <div className={cx('splash', splashLeaving && 'is-leaving')} aria-hidden="true">
             <img
-              src="/moneyflow-logo.png"
+              src={assetUrl('moneyflow-logo.png')}
               alt=""
               className="splash-logo"
               draggable={false}
