@@ -1,0 +1,358 @@
+/* MoneyFlow Web — responsive refinements and reduced-motion support. */
+
+@media (min-width: 640px) {
+  .app-content {
+    padding: calc(24px + env(safe-area-inset-top)) 24px calc(116px + env(safe-area-inset-bottom));
+  }
+
+  .bottom-nav {
+    padding-right: max(8px, calc((100vw - 760px) / 2));
+    padding-left: max(8px, calc((100vw - 760px) / 2));
+  }
+
+  .screen {
+    gap: 20px;
+  }
+
+  .card-pad {
+    padding: 22px;
+  }
+
+  .hero-card {
+    padding: 24px 26px;
+  }
+
+  .safe-card {
+    padding: 22px 24px;
+  }
+
+  .toast {
+    max-width: 440px;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 767.98px) {
+  .toast-stack {
+    left: 24px;
+    right: 24px;
+  }
+}
+
+@media (min-width: 900px) {
+  .home-top-grid {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr);
+    gap: 16px;
+  }
+
+  .hero-card,
+  .safe-card {
+    min-height: 214px;
+  }
+}
+
+@media (max-width: 560px) {
+  .budgets-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .budgets-toolbar .segment {
+    display: flex;
+    width: 100%;
+  }
+
+  .budgets-add-btn {
+    width: 100%;
+  }
+
+  .ratio-stats {
+    align-items: flex-start;
+  }
+
+  .screen-title {
+    font-size: 22px;
+  }
+
+  .hero-card {
+    min-height: 174px;
+  }
+}
+
+@media (max-width: 430px) {
+  .form-two-col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .confirm-actions .btn {
+    flex: 1;
+  }
+
+  .hero-card {
+    padding: 20px 19px;
+    border-radius: 20px;
+  }
+
+  .safe-card {
+    padding: 18px 17px;
+    border-radius: 18px;
+  }
+
+  .safe-breakdown {
+    gap: 6px;
+  }
+
+  .safe-breakdown > div {
+    padding: 8px 8px;
+  }
+
+  .safe-breakdown dd {
+    font-size: 11.2px;
+  }
+
+  .safe-breakdown dt {
+    font-size: 10.3px;
+  }
+
+  .report-card,
+  .backup-card,
+  .data-card {
+    padding: 17px 16px;
+    border-radius: 18px;
+  }
+
+  .card-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .wallet-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tx-row {
+    grid-template-columns: 38px minmax(0, 1fr) auto;
+    gap: 10px;
+    padding: 11px 12px;
+  }
+
+  .tx-icon-wrap {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+  }
+
+  .tx-title {
+    font-size: 13.4px;
+  }
+
+  .tx-meta {
+    font-size: 11.6px;
+  }
+
+  .tx-amount {
+    font-size: 13px;
+  }
+
+  .chart {
+    height: 212px;
+    gap: 6px;
+  }
+
+  .chart-y-axis {
+    width: 34px;
+  }
+
+  .chart-tick {
+    font-size: 9.8px;
+  }
+
+  .chart-pair {
+    gap: 3px;
+    padding: 0 1px;
+  }
+
+  .chart-bar-slot {
+    max-width: 12px;
+  }
+
+  .chart-month-label {
+    font-size: 10px;
+  }
+
+  .export-btn {
+    padding: 10px 9px;
+    border-radius: 13px;
+  }
+
+  .export-btn-label {
+    font-size: 11.8px;
+  }
+
+  .export-btn-hint {
+    font-size: 10.3px;
+  }
+
+  .data-action {
+    padding: 12px;
+  }
+
+  .data-action > .btn {
+    width: 100%;
+  }
+
+  .palette-grid {
+    gap: 6px;
+  }
+
+  .palette-item {
+    padding: 9px 2px 7px;
+    font-size: 10.8px;
+  }
+
+  .palette-swatch {
+    width: 25px;
+    height: 25px;
+  }
+
+  .search-input {
+    font-size: 13.5px;
+  }
+
+  .quick-mode-btn {
+    font-size: 12px;
+  }
+
+  .insights-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 370px) {
+  .app-content {
+    padding-right: 12px;
+    padding-left: 12px;
+  }
+
+  .export-grid {
+    gap: 6px;
+  }
+
+  .export-btn {
+    padding: 9px 8px;
+  }
+
+  .export-btn-icon {
+    width: 30px;
+    height: 30px;
+  }
+
+  .export-btn-label {
+    font-size: 11.2px;
+  }
+
+  .quick-dual-actions,
+  .quick-actions,
+  .filter-actions,
+  .preview-actions {
+    flex-wrap: wrap;
+  }
+
+  .pin-row {
+    grid-template-columns: repeat(3, 64px);
+    gap: 10px;
+  }
+
+  .pin-key {
+    width: 64px;
+    height: 56px;
+    border-radius: 18px;
+  }
+}
+
+@media (max-width: 380px) {
+  .color-row {
+    gap: 8px;
+  }
+
+  .color-dot {
+    width: 29px;
+    height: 29px;
+  }
+}
+
+@media (max-height: 700px) {
+  .pin-interactive {
+    margin-top: 14px;
+  }
+
+  .pin-key {
+    height: 52px;
+  }
+
+  .pin-pad {
+    gap: 9px;
+  }
+
+  .pin-icon {
+    width: 62px;
+    height: 62px;
+    margin-bottom: 10px;
+    border-radius: 20px;
+  }
+
+  .pin-hint {
+    margin-top: 11px;
+  }
+}
+
+@media (min-width: 1024px) {
+  .app-content {
+    padding: 34px 38px 64px;
+  }
+
+  .screen {
+    gap: 22px;
+  }
+}
+
+@media (min-width: 1360px) {
+  .app-content {
+    padding: 40px 46px 72px;
+  }
+}
+
+/* Reduced motion: keep state changes instant and delay-free. */
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .fade-in,
+  .toast,
+  .due-banner,
+  .pin-header,
+  .pin-welcome,
+  .quick-preview {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .spin {
+    animation: none !important;
+  }
+
+  .btn:hover,
+  .export-btn:hover:not(:disabled) {
+    transform: none;
+  }
+}

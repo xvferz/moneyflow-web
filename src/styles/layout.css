@@ -1,0 +1,715 @@
+/* MoneyFlow Web — app shell, navigation, splash, state screens, PIN lock. */
+
+.app-root {
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.app-shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+
+.app-main {
+  width: 100%;
+  min-width: 0;
+}
+
+.app-content {
+  width: 100%;
+  max-width: 760px;
+  margin: 0 auto;
+  padding: calc(18px + env(safe-area-inset-top)) 16px calc(108px + env(safe-area-inset-bottom));
+}
+
+/* Sidebar (desktop only, revealed in responsive.css) */
+
+.sidebar {
+  display: none;
+}
+
+/* Bottom navigation */
+
+.bottom-nav {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 50;
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  align-items: center;
+  height: calc(var(--nav-height) + env(safe-area-inset-bottom));
+  padding: 5px 8px calc(5px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--border);
+  background: color-mix(in srgb, var(--tabbar-bg) 92%, transparent);
+  -webkit-backdrop-filter: blur(18px) saturate(1.2);
+  backdrop-filter: blur(18px) saturate(1.2);
+  box-shadow: 0 -10px 28px -24px rgba(10, 18, 15, 0.45);
+}
+
+.bottom-nav-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-width: 0;
+  height: 100%;
+  padding: 3px 2px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  line-height: 1.25;
+  cursor: pointer;
+  transition: color 0.16s ease;
+}
+
+.bottom-nav-icon {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 28px;
+  border-radius: 10px;
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease;
+}
+
+.bottom-nav-item.is-active {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+.bottom-nav-item.is-active .bottom-nav-icon {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+
+.bottom-nav-label {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.bottom-nav-spacer {
+  pointer-events: none;
+}
+
+.mobile-fab {
+  position: fixed;
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  left: 50%;
+  z-index: 55;
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  border: 4px solid var(--bg);
+  border-radius: 50%;
+  background: var(--primary);
+  color: var(--on-primary);
+  box-shadow:
+    0 12px 24px -10px color-mix(in srgb, var(--primary) 62%, transparent),
+    0 2px 5px rgba(0, 0, 0, 0.12);
+  cursor: pointer;
+  transform: translateX(-50%);
+  transition:
+    transform 0.24s var(--ease-out),
+    background-color 0.16s ease;
+}
+
+.mobile-fab svg {
+  transition: transform 0.24s var(--ease-out);
+}
+
+.mobile-fab:active {
+  transform: translateX(-50%) scale(0.94);
+}
+
+.mobile-fab.is-open svg {
+  transform: rotate(45deg);
+}
+
+/* Due recurring banner */
+
+.due-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+  padding: 10px 10px 10px 12px;
+  border: 1px solid color-mix(in srgb, var(--warning) 25%, transparent);
+  border-radius: 16px;
+  background: var(--warning-soft);
+  animation: mf-fade-up 0.3s var(--ease-out) both;
+}
+
+.due-banner-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  background: color-mix(in srgb, var(--warning) 15%, transparent);
+  color: var(--warning);
+}
+
+.due-banner-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.due-banner-title {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--text);
+}
+
+.due-banner-text {
+  margin: 2px 0 0;
+  font-size: 11.8px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.due-banner-close {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+}
+
+.due-banner-close:hover {
+  background: color-mix(in srgb, var(--warning) 12%, transparent);
+  color: var(--text);
+}
+
+/* App loading / error state */
+
+.app-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 28px;
+  background: var(--bg);
+  text-align: center;
+}
+
+.app-state-logo {
+  width: 64px;
+  height: 64px;
+  margin-bottom: 5px;
+  border-radius: 18px;
+  object-fit: contain;
+  box-shadow: var(--shadow-md);
+}
+
+.app-state-title {
+  margin: 0;
+  font-size: 21px;
+  font-weight: 760;
+  letter-spacing: -0.025em;
+  color: var(--text);
+}
+
+.app-state-text {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 420px;
+  margin: 0;
+  font-size: 13.3px;
+  line-height: 1.55;
+  color: var(--text-secondary);
+}
+
+.app-state-hint {
+  max-width: 390px;
+  margin: 10px 0 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--text-muted);
+}
+
+.app-locked-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--bg);
+}
+
+/* Branded splash overlay */
+
+.splash {
+  position: fixed;
+  inset: 0;
+  z-index: 300;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: #f5f6f3;
+  opacity: 1;
+  transition:
+    opacity 0.26s ease,
+    visibility 0.26s ease;
+}
+
+.splash-logo {
+  width: min(72vw, 310px);
+  height: auto;
+  object-fit: contain;
+  animation: mf-splash-pop 0.6s var(--ease-out) both;
+}
+
+.splash.is-leaving {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+@keyframes mf-splash-pop {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   PIN lock screen
+   -------------------------------------------------------------------------- */
+
+.pin-screen {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: calc(26px + env(safe-area-inset-top)) 20px calc(26px + env(safe-area-inset-bottom));
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(560px 360px at 50% -8%, var(--primary-soft), transparent 72%),
+    radial-gradient(420px 300px at 50% 108%, color-mix(in srgb, var(--primary-soft) 55%, transparent), transparent 75%);
+  text-align: center;
+}
+
+.pin-icon {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 15px;
+  border: 1px solid color-mix(in srgb, var(--primary) 16%, var(--border));
+  border-radius: 23px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  box-shadow: var(--shadow-md);
+  transition:
+    background-color 0.3s ease,
+    color 0.3s ease,
+    transform 0.35s var(--ease-out);
+}
+
+.pin-screen.is-unlocked .pin-icon {
+  border-color: transparent;
+  background: var(--primary);
+  color: var(--on-primary);
+  transform: scale(1.06);
+}
+
+.pin-header {
+  animation: mf-fade-up 0.4s var(--ease-out) both;
+}
+
+.pin-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 760;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+  color: var(--text);
+}
+
+.pin-subtitle {
+  margin: 5px 0 0;
+  font-size: 13.3px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+}
+
+.pin-welcome {
+  animation: mf-fade-up 0.4s var(--ease-out) both;
+}
+
+.pin-welcome-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 760;
+  line-height: 1.25;
+  letter-spacing: -0.03em;
+  color: var(--text);
+}
+
+.pin-welcome-sub {
+  margin: 5px 0 0;
+  font-size: 13.3px;
+  line-height: 1.5;
+  color: var(--income);
+  font-weight: 600;
+}
+
+.pin-interactive {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  max-width: 330px;
+  margin-top: 25px;
+  transition:
+    opacity 0.25s ease,
+    transform 0.3s var(--ease-out);
+}
+
+.pin-screen.is-unlocked .pin-interactive {
+  opacity: 0;
+  transform: translateY(8px) scale(0.97);
+  pointer-events: none;
+}
+
+.pin-dots {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  height: 22px;
+  margin-bottom: 7px;
+}
+
+.pin-dots.is-shaking {
+  animation: mf-shake 0.42s ease both;
+}
+
+.pin-dot {
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid color-mix(in srgb, var(--text-muted) 55%, transparent);
+  border-radius: 50%;
+  background: transparent;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    transform 0.15s var(--ease-out);
+}
+
+.pin-dot.is-filled {
+  border-color: var(--primary);
+  background: var(--primary);
+  transform: scale(1.08);
+}
+
+.pin-error {
+  min-height: 20px;
+  margin: 0 0 9px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.5;
+  color: var(--expense);
+}
+
+.pin-pad {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 100%;
+}
+
+.pin-row {
+  display: grid;
+  grid-template-columns: repeat(3, 70px);
+  justify-content: center;
+  gap: 14px;
+}
+
+.pin-key {
+  display: grid;
+  place-items: center;
+  width: 70px;
+  height: 60px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 21px;
+  font-weight: 650;
+  line-height: 1;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color 0.14s ease,
+    border-color 0.14s ease,
+    transform 0.1s ease,
+    box-shadow 0.14s ease;
+}
+
+.pin-key:hover:not(:disabled):not(.is-ghost) {
+  border-color: color-mix(in srgb, var(--primary) 36%, var(--border));
+  background: color-mix(in srgb, var(--surface) 88%, var(--primary-soft));
+}
+
+.pin-key:active:not(:disabled):not(.is-ghost) {
+  background: var(--primary-soft);
+  transform: scale(0.955);
+  box-shadow: none;
+}
+
+.pin-key:disabled {
+  cursor: default;
+}
+
+.pin-key.is-ghost {
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  pointer-events: none;
+}
+
+.pin-hint {
+  margin: 17px 0 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--text-muted);
+}
+
+/* Settings is reachable from the sidebar on desktop and from the Beranda header on mobile. */
+
+.mobile-settings-btn {
+  display: none;
+}
+
+@media (max-width: 1023.98px) {
+  .mobile-settings-btn {
+    display: inline-grid;
+  }
+}
+
+/* Desktop shell and sidebar */
+
+@media (min-width: 1024px) {
+  .sidebar {
+    position: fixed;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    width: var(--sidebar-width);
+    padding: 26px 18px 20px;
+    border-right: 1px solid var(--border);
+    background: var(--surface);
+  }
+
+  .sidebar::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+    height: 150px;
+    background: linear-gradient(180deg, color-mix(in srgb, var(--primary-soft) 54%, transparent), transparent);
+    pointer-events: none;
+  }
+
+  .sidebar > * {
+    position: relative;
+  }
+
+  .sidebar-brand {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 0 8px 21px;
+  }
+
+  .sidebar-logo {
+    flex-shrink: 0;
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    object-fit: contain;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .sidebar-name {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 770;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+    color: var(--text);
+  }
+
+  .sidebar-tagline {
+    margin: 3px 0 0;
+    font-size: 11.5px;
+    line-height: 1.3;
+    color: var(--text-muted);
+  }
+
+  .sidebar-cta {
+    justify-content: center;
+    min-height: 44px;
+    margin-bottom: 20px;
+  }
+
+  .sidebar-nav {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .sidebar-link {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    width: 100%;
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 1.3;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .sidebar-link svg {
+    flex-shrink: 0;
+    opacity: 0.8;
+  }
+
+  .sidebar-link:hover {
+    background: var(--surface-alt);
+    color: var(--text);
+  }
+
+  .sidebar-link.is-active {
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-weight: 700;
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary) 12%, transparent);
+  }
+
+  .sidebar-link.is-active svg {
+    opacity: 1;
+  }
+
+  .sidebar-footer {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-top: auto;
+    padding-top: 15px;
+    border-top: 1px solid var(--border);
+  }
+
+  .sidebar-settings {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    padding: 9px 10px;
+    border: 0;
+    border-radius: 11px;
+    background: transparent;
+    color: var(--text-secondary);
+    font-size: 13px;
+    font-weight: 600;
+    text-align: left;
+    cursor: pointer;
+    transition:
+      background-color 0.15s ease,
+      color 0.15s ease;
+  }
+
+  .sidebar-settings:hover {
+    background: var(--surface-alt);
+    color: var(--text);
+  }
+
+  .sidebar-lock {
+    display: grid;
+    place-items: center;
+    margin-left: auto;
+    color: var(--primary);
+  }
+
+  .sidebar-note {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin: 0;
+    padding: 0 4px;
+    font-size: 11.2px;
+    line-height: 1.5;
+    color: var(--text-muted);
+  }
+
+  .sidebar-note svg {
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .app-main {
+    width: auto;
+    margin-left: var(--sidebar-width);
+  }
+
+  .app-content {
+    max-width: 1180px;
+    margin: 0 auto;
+    padding: 34px 38px 64px;
+  }
+
+  .bottom-nav,
+  .mobile-fab {
+    display: none;
+  }
+}

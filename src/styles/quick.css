@@ -1,0 +1,190 @@
+/* MoneyFlow Web — Catat Cepat (quick add) and filter sheet. */
+
+.quick-mode-switch {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+  margin-bottom: 16px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--surface-alt);
+}
+
+.quick-mode-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 38px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 12.8px;
+  font-weight: 650;
+  line-height: 1.25;
+  cursor: pointer;
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+.quick-mode-btn:hover {
+  color: var(--text);
+}
+
+.quick-mode-btn.is-active {
+  background: var(--surface);
+  color: var(--primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.quick-mode-btn svg {
+  flex-shrink: 0;
+}
+
+.quick-text-mode {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.quick-text-input {
+  min-height: 48px;
+  font-size: 15px;
+  font-weight: 550;
+}
+
+.quick-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 13px 14px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface-alt);
+  animation: mf-fade-in 0.2s ease both;
+}
+
+.quick-preview-title {
+  margin: 0 0 2px;
+  font-size: 11px;
+  font-weight: 750;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.quick-preview-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.quick-preview-row > span {
+  flex-shrink: 0;
+}
+
+.quick-preview-row > strong {
+  min-width: 0;
+  font-weight: 680;
+  color: var(--text);
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.quick-dual-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 2px;
+}
+
+.quick-flex-btn {
+  flex: 1;
+}
+
+.quick-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.quick-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+.quick-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+/* Give the datetime field enough room for date + time on the two-column desktop form. */
+.quick-meta-row {
+  grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.22fr);
+}
+
+.info-strip {
+  margin-top: -4px;
+  padding: 10px 12px;
+  border-radius: 11px;
+  background: var(--primary-soft);
+  color: var(--text-secondary);
+  font-size: 12.3px;
+  line-height: 1.5;
+}
+
+.info-strip-warning {
+  background: var(--warning-soft);
+  color: var(--warning);
+  font-weight: 550;
+}
+
+.quick-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: auto;
+  padding-top: 2px;
+}
+
+.quick-delete-btn {
+  flex: 0 0 auto;
+}
+
+.quick-save-btn {
+  flex: 1;
+}
+
+/* Filter sheet */
+
+.filter-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.filter-actions {
+  display: flex;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.filter-flex-btn {
+  flex: 1;
+}
+
+@media (min-width: 700px) {
+  .quick-grid {
+    grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+    gap: 20px;
+  }
+}
