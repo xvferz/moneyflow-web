@@ -4,6 +4,12 @@ Versi web dari aplikasi mobile **MoneyFlow** (Expo): buku kas pribadi berbahasa 
 
 Tidak ada akun, server, atau sinkronisasi cloud. Database SQLite berjalan di browser melalui `sql.js` (WASM) dan snapshot-nya disimpan ke IndexedDB.
 
+## Demo langsung
+
+**https://xvferz.github.io/moneyflow-web/**
+
+Data yang Anda buat di demo tersimpan lokal di browser masing-masing (tidak dikirim ke mana pun). Untuk mencoba fitur impor/ekspor, buka bagian **Dompet & Data**.
+
 ## Fitur
 
 - **Beranda** — ringkasan pemasukan/pengeluaran bulan ini, kartu **Safe-to-Spend Harian** (sisa saldo yang aman dibelanjakan setelah tagihan rutin dan target tabungan jatuh tempo), pencarian, filter transaksi, dan daftar transaksi per tanggal.
@@ -61,6 +67,17 @@ npm test           # unit & integration test (Vitest)
 ```
 
 Build menghasilkan situs statis di `dist/` yang dapat di-host di layanan statis apa pun. Service worker dan manifest dibuat otomatis oleh `vite-plugin-pwa`.
+
+### Deploy ke GitHub Pages
+
+Push ke branch `main` otomatis menjalankan workflow [`.github/workflows/deploy.yml`](.github/workflows/deploy.yml): `npm ci`, `npm test`, build dengan `VITE_BASE=/moneyflow-web/`, lalu deploy ke GitHub Pages. Untuk build dengan subpath lain secara lokal:
+
+```bash
+VITE_BASE=/nama-repo/ npm run build   # bash
+$env:VITE_BASE='/nama-repo/'; npm.cmd run build   # PowerShell
+```
+
+Tanpa `VITE_BASE`, build memakai base `/` (cocok untuk domain sendiri atau `npm run preview`).
 
 ## Struktur proyek
 
