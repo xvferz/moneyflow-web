@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import {
   Archive,
   Check,
+  ChevronRight,
   Database,
   Pencil,
   Plus,
@@ -24,11 +25,12 @@ import {
   reconcileWalletBalance,
   restoreCategory,
   restoreWallet,
+  updateCategory,
   updateWallet,
 } from '@/core/db/repositories';
 import { clearAllFinancialData, loadSampleData } from '@/core/db/sampleData';
 import {
-  formatRupiah,
+  formatRupiahDisplay,
   formatThousandInput,
   parseIntegerInput,
 } from '@/core/utils/format';
@@ -44,6 +46,7 @@ import {
   IconButton,
   MoneyInput,
   ScreenHeader,
+  Segmented,
   SheetModal,
   Switch,
   cx,
@@ -78,7 +81,7 @@ export function WalletsDataScreen({
   onRefresh,
   backupFocusTick = 0,
 }: WalletsDataScreenProps) {
-  const { theme, reducedMotion } = useTheme();
+  const { theme, reducedMotion, hideAmounts } = useTheme();
   const { toast, confirm } = useFeedback();
 
   const backupSectionRef = useRef<HTMLDivElement>(null);
@@ -107,6 +110,16 @@ export function WalletsDataScreen({
   const [cParentId, setCParentId] = useState<string | null>(null);
   const [savingCategory, setSavingCategory] = useState(false);
 
+  // Category list actions / edit
+  const [catTab, setCatTab] = useState<CategoryType>('expense');
+  const [catAction, setCatAction] = useState<CategoryWithMeta | null>(null);
+  const [catEditModal, setCatEditModal] = useState(false);
+  const [editingCategory, setEditingCategory] = useState<CategoryWithMeta | null>(null);
+  const [editName, setEditName] = useState('');
+  const [editColor, setEditColor] = useState(CATEGORY_COLORS[0]);
+  const [editParentId, setEditParentId] = useState<string | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+
   // Data section
   const [dataBusy, setDataBusy] = useState<'sample' | 'clear' | null>(null);
 
@@ -123,6 +136,20 @@ export function WalletsDataScreen({
   const parentCandidates = useMemo(
     () => activeCategories.filter((c) => c.type === cType && !c.parent_id),
     [activeCategories, cType]
+  );
+  const visibleCategories = useMemo(
+    () => activeCategories.filter((c) => c.type === catTab),
+    [activeCategories, catTab]
+  );
+  const editParentCandidates = useMemo(
+    () =>
+      activeCategories.filter(
+        (c) =>
+          c.type === editingCategory?.type &&
+          !c.parent_id &&
+          c.id !== editingCategory?.id
+      ),
+    [activeCategories, editingCategory]
   );
 
   useEffect(() => {
@@ -281,6 +308,37 @@ export function WalletsDataScreen({
     }
   };
 
+  const openEditCategory = (c: CategoryWithMeta) => {
+    setCatAction(null);
+    setEditingCategory(c);
+    setEditName(c.name);
+    setEditColor(c.color);
+    setEditParentId(c.parent_id ?? null);
+    setCatEditModal(true);
+  };
+
+  const handleSaveEditCategory = async (event?: FormEvent) => {
+    event?.preventDefault();
+    if (!editingCategory) return;
+    try {
+      setSavingEdit(true);
+      await updateCategory(editingCategory.id, {
+        name: editName,
+        icon: editingCategory.icon,
+        color: editColor,
+        parent_id: editParentId,
+      });
+      setCatEditModal(false);
+      setEditingCategory(null);
+      await onRefresh();
+      toast('Kategori diperbarui.');
+    } catch (err) {
+      showError('Gagal', err, 'Periksa nama kategori.');
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
   const handleDeleteCategory = async (c: CategoryWithMeta) => {
     const label = c.parent_name ? `${c.parent_name} / ${c.name}` : c.name;
     const ok = await confirm({
@@ -410,7 +468,7 @@ export function WalletsDataScreen({
                     className="wallet-bal num"
                     style={{ color: w.current_balance < 0 ? theme.expense : theme.text }}
                   >
-                    {formatRupiah(w.current_balance)}
+                    {formatRupiahDisplay(w.current_balance, hideAmounts)}
                   </span>
                 </div>
 
@@ -452,7 +510,8 @@ export function WalletsDataScreen({
                     {w.name}
                     <span className="archived-meta">
                       {' '}
-                      · {WALLET_TYPE_LABELS[w.type]} · {formatRupiah(w.current_balance)}
+                      · {WALLET_TYPE_LABELS[w.type]} ·{' '}
+                      {formatRupiahDisplay(w.current_balance, hideAmounts)}
                     </span>
                   </span>
                   <Button
@@ -481,34 +540,47 @@ export function WalletsDataScreen({
           </button>
         </div>
 
+        <div className="cat-tab-row">
+          <Segmented
+            options={[
+              { value: 'expense', label: 'Keluar' },
+              { value: 'income', label: 'Masuk' },
+            ]}
+            value={catTab}
+            onChange={setCatTab}
+            ariaLabel="Filter tipe kategori"
+          />
+        </div>
+
         <Card className="cat-list-card">
-          {activeCategories.length === 0 ? (
-            <p className="empty-line">Belum ada kategori aktif.</p>
+          {visibleCategories.length === 0 ? (
+            <p className="empty-line">Belum ada kategori aktif untuk tipe ini.</p>
           ) : (
-            activeCategories.map((c) => (
-              <div key={c.id} className="cat-row">
-                <div className="cat-left">
-                  <span
-                    className="cat-dot"
-                    style={{ backgroundColor: c.color }}
-                    aria-hidden="true"
-                  />
-                  <span className="cat-label">
-                    {c.parent_name ? `${c.parent_name} / ${c.name}` : c.name}
-                  </span>
-                  <span className="cat-type-tag">{c.type === 'income' ? 'Masuk' : 'Keluar'}</span>
-                </div>
-                <IconButton
-                  label={`Arsipkan atau hapus kategori ${
-                    c.parent_name ? `${c.parent_name} / ${c.name}` : c.name
-                  }`}
-                  size="sm"
-                  onClick={() => void handleDeleteCategory(c)}
+            visibleCategories.map((c) => {
+              const label = c.parent_name ? `${c.parent_name} / ${c.name}` : c.name;
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  className="cat-row"
+                  aria-label={`Kelola kategori ${label}`}
+                  onClick={() => setCatAction(c)}
                 >
-                  <Trash2 size={16} aria-hidden="true" />
-                </IconButton>
-              </div>
-            ))
+                  <span className="cat-left">
+                    <span
+                      className="cat-icon"
+                      style={{ backgroundColor: `${c.color}1F`, color: c.color }}
+                      aria-hidden="true"
+                    >
+                      <DynamicIcon name={c.icon} size={18} />
+                    </span>
+                    <span className="cat-label">{label}</span>
+                    <span className="cat-type-tag">{c.type === 'income' ? 'Masuk' : 'Keluar'}</span>
+                  </span>
+                  <ChevronRight size={16} className="cat-chevron" aria-hidden="true" />
+                </button>
+              );
+            })
           )}
         </Card>
 
@@ -688,7 +760,11 @@ export function WalletsDataScreen({
         <form className="form-stack" onSubmit={(event) => void handleReconcile(event)}>
           <p className="sheet-lead">
             Saldo tercatat di aplikasi:{' '}
-            <strong className="num">{recWallet ? formatRupiah(recWallet.current_balance) : 'Rp0'}</strong>
+            <strong className="num">
+              {recWallet
+                ? formatRupiahDisplay(recWallet.current_balance, hideAmounts)
+                : formatRupiahDisplay(0, hideAmounts)}
+            </strong>
           </p>
           <Field
             label="Saldo Asli Saat Ini (Rp)"
@@ -797,6 +873,147 @@ export function WalletsDataScreen({
             capsule
             block
             loading={savingCategory}
+            className="modal-submit"
+          />
+        </form>
+      </SheetModal>
+
+      {/* Category Action Modal */}
+      <SheetModal
+        visible={!!catAction}
+        onClose={() => setCatAction(null)}
+        title={
+          catAction
+            ? catAction.parent_name
+              ? `${catAction.parent_name} / ${catAction.name}`
+              : catAction.name
+            : 'Kategori'
+        }
+      >
+        {catAction ? (
+          <div className="form-stack">
+            <div className="cat-action-preview">
+              <span
+                className="cat-icon"
+                style={{ backgroundColor: `${catAction.color}1F`, color: catAction.color }}
+                aria-hidden="true"
+              >
+                <DynamicIcon name={catAction.icon} size={20} />
+              </span>
+              <div>
+                <p className="cat-action-name">
+                  {catAction.parent_name ? `${catAction.parent_name} / ${catAction.name}` : catAction.name}
+                </p>
+                <p className="cat-action-meta">
+                  {catAction.type === 'income' ? 'Kategori pemasukan' : 'Kategori pengeluaran'}
+                </p>
+              </div>
+            </div>
+            <div className="cat-action-list">
+              <Button
+                label="Edit Kategori"
+                variant="soft"
+                capsule
+                block
+                icon={<Pencil size={16} />}
+                onClick={() => openEditCategory(catAction)}
+              />
+              <Button
+                label="Arsipkan / Hapus"
+                variant="danger-outline"
+                capsule
+                block
+                icon={<Trash2 size={16} />}
+                onClick={() => {
+                  const target = catAction;
+                  setCatAction(null);
+                  void handleDeleteCategory(target);
+                }}
+              />
+            </div>
+          </div>
+        ) : null}
+      </SheetModal>
+
+      {/* Category Edit Modal */}
+      <SheetModal
+        visible={catEditModal}
+        onClose={() => {
+          setCatEditModal(false);
+          setEditingCategory(null);
+        }}
+        title="Edit Kategori"
+      >
+        <form className="form-stack" onSubmit={(event) => void handleSaveEditCategory(event)}>
+          <div className="cat-action-preview">
+            <span
+              className="cat-icon"
+              style={{ backgroundColor: `${editColor}1F`, color: editColor }}
+              aria-hidden="true"
+            >
+              <DynamicIcon name={editingCategory?.icon || 'pricetag-outline'} size={20} />
+            </span>
+            <div>
+              <p className="cat-action-name">{editName || editingCategory?.name || 'Kategori'}</p>
+              <p className="cat-action-meta">
+                {editingCategory?.type === 'income' ? 'Kategori pemasukan' : 'Kategori pengeluaran'}
+              </p>
+            </div>
+          </div>
+          <Field label="Nama" htmlFor="edit-category-name">
+            <input
+              id="edit-category-name"
+              className="text-input"
+              value={editName}
+              onChange={(event) => setEditName(event.target.value)}
+              placeholder="Nama kategori"
+              autoComplete="off"
+            />
+          </Field>
+          <Field label="Induk (opsional untuk sub-kategori)">
+            <div className="chip-row" role="group" aria-label="Kategori induk">
+              <Chip
+                label="Kategori Utama"
+                active={!editParentId}
+                onClick={() => setEditParentId(null)}
+              />
+              {editParentCandidates.map((p) => (
+                <Chip
+                  key={p.id}
+                  label={p.name}
+                  active={editParentId === p.id}
+                  color={p.color}
+                  onClick={() => setEditParentId(p.id)}
+                />
+              ))}
+            </div>
+          </Field>
+          <Field label="Warna">
+            <div className="color-row" role="group" aria-label="Warna kategori">
+              {CATEGORY_COLORS.map((col) => {
+                const selected = editColor === col;
+                return (
+                  <button
+                    key={col}
+                    type="button"
+                    className={cx('color-dot', selected && 'is-selected')}
+                    style={{ backgroundColor: col }}
+                    aria-label={`Pilih warna ${col}`}
+                    aria-pressed={selected}
+                    onClick={() => setEditColor(col)}
+                  >
+                    {selected ? <Check size={15} aria-hidden="true" /> : null}
+                  </button>
+                );
+              })}
+            </div>
+          </Field>
+          <Button
+            type="submit"
+            label="Simpan Perubahan"
+            capsule
+            block
+            loading={savingEdit}
             className="modal-submit"
           />
         </form>

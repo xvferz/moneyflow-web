@@ -12,17 +12,23 @@ import {
   saveTransaction,
 } from '@/core/db/repositories';
 import {
-  formatRupiah,
+  formatRupiahDisplay,
   formatThousandInput,
-  fromDateTimeLocalValue,
   parseUnsignedIntegerInput,
   safeParseTags,
-  toDateTimeLocalValue,
   toIsoDateTime,
 } from '@/core/utils/format';
 import { parseQuickEntry } from '@/core/utils/quickParser';
 import { useFeedback } from '@/ui/feedback';
-import { Button, Chip, Field, MoneyInput, SheetModal, cx } from '@/ui/components';
+import {
+  Button,
+  Chip,
+  DateTimeInput,
+  Field,
+  MoneyInput,
+  SheetModal,
+  cx,
+} from '@/ui/components';
 import { useTheme } from '@/ui/theme';
 
 interface QuickAddModalProps {
@@ -60,7 +66,7 @@ export function QuickAddModal({
   initialType = 'expense',
   initialWalletId,
 }: QuickAddModalProps) {
-  const { theme } = useTheme();
+  const { theme, hideAmounts } = useTheme();
   const { confirm } = useFeedback();
 
   const activeWallets = useMemo(() => wallets.filter((w) => w.is_archived === 0), [wallets]);
@@ -76,6 +82,7 @@ export function QuickAddModal({
   const [note, setNote] = useState('');
   const [tagsRaw, setTagsRaw] = useState('');
   const [dateStr, setDateStr] = useState(toIsoDateTime());
+  const [dateValid, setDateValid] = useState(true);
   const [quickText, setQuickText] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
@@ -84,6 +91,7 @@ export function QuickAddModal({
   useEffect(() => {
     if (!visible) return;
     setErrorMsg(null);
+    setDateValid(true);
     setSaving(false);
     setDeleting(false);
 
@@ -253,6 +261,10 @@ export function QuickAddModal({
       setErrorMsg('Masukkan saldo asli saat ini pada dompet yang dipilih.');
       return;
     }
+    if (!dateValid) {
+      setErrorMsg('Tanggal atau jam tidak valid. Gunakan format DD/MM/YYYY dan HH:mm.');
+      return;
+    }
     if (txType !== 'adjustment' && numericAmount <= 0) {
       setErrorMsg('Masukkan nominal lebih dari Rp0.');
       return;
@@ -378,7 +390,9 @@ export function QuickAddModal({
               </div>
               <div className="quick-preview-row">
                 <span>Nominal</span>
-                <strong style={{ color: theme.primary }}>{formatRupiah(parsedPreview.amount)}</strong>
+                <strong style={{ color: theme.primary }}>
+                  {formatRupiahDisplay(parsedPreview.amount, hideAmounts)}
+                </strong>
               </div>
               <div className="quick-preview-row">
                 <span>{parsedPreview.type === 'transfer' ? 'Dari / Ke' : 'Dompet'}</span>
@@ -397,7 +411,7 @@ export function QuickAddModal({
                 <div className="quick-preview-row">
                   <span>Biaya Admin</span>
                   <strong style={{ color: theme.expense }}>
-                    {formatRupiah(parsedPreview.adminFee)}
+                    {formatRupiahDisplay(parsedPreview.adminFee, hideAmounts)}
                   </strong>
                 </div>
               ) : null}
@@ -481,8 +495,11 @@ export function QuickAddModal({
 
               {txType === 'adjustment' && !editingTx && selectedWallet ? (
                 <div className="info-strip info-strip-warning">
-                  Saldo aplikasi: {formatRupiah(selectedWallet.current_balance)} | Selisih:{' '}
-                  {amountRaw ? formatRupiah(adjustmentDiff, true) : 'Rp0'}
+                  Saldo aplikasi: {formatRupiahDisplay(selectedWallet.current_balance, hideAmounts)} |
+                  Selisih:{' '}
+                  {amountRaw
+                    ? formatRupiahDisplay(adjustmentDiff, hideAmounts, true)
+                    : formatRupiahDisplay(0, hideAmounts, true)}
                 </div>
               ) : null}
 
@@ -573,17 +590,15 @@ export function QuickAddModal({
                     autoComplete="off"
                   />
                 </Field>
-                <Field label="Tanggal" htmlFor="quick-date">
-                  <input
+                <Field label="Tanggal & Jam" htmlFor="quick-date">
+                  <DateTimeInput
                     id="quick-date"
-                    className="text-input"
-                    type="datetime-local"
-                    value={toDateTimeLocalValue(dateStr || toIsoDateTime())}
-                    onChange={(event) => {
-                      if (event.target.value) {
-                        setDateStr(fromDateTimeLocalValue(event.target.value));
-                      }
+                    value={dateStr}
+                    onChange={(next) => {
+                      setDateStr(next);
+                      setErrorMsg(null);
                     }}
+                    onValidChange={setDateValid}
                   />
                 </Field>
               </div>

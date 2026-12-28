@@ -22,7 +22,7 @@ import {
   type WalletType,
   type WalletWithBalance,
 } from '@/core/models';
-import { getDb, runInTransaction } from './index';
+import { flushPersistence, getDb, runInTransaction } from './index';
 import { SCHEMA_VERSION } from './schema';
 import { generateUUID } from '@/core/utils/id';
 import {
@@ -33,6 +33,7 @@ import {
   getShortMonthLabel,
   getWeekKey,
   getWeekStartEnd,
+  parseAmountKeyword,
   safeParseTags,
   toIsoDateTime,
 } from '@/core/utils/format';
@@ -53,6 +54,8 @@ export async function getMetaMap(): Promise<Record<string, string>> {
 export async function setMeta(key: string, value: string): Promise<void> {
   const db = await getDb();
   await db.runAsync('INSERT OR REPLACE INTO app_meta (key, value) VALUES (?, ?)', [key, value]);
+  // Settings such as PIN and theme must survive an immediate reload.
+  await flushPersistence();
 }
 
 // ---------------------------------------------------------------------------
@@ -323,11 +326,23 @@ export async function getTransactionsDetailed(
       }
     }
     if (filter.keyword && filter.keyword.trim().length > 0) {
-      const kw = `%${filter.keyword.trim().toLowerCase()}%`;
-      clauses.push(
-        '(LOWER(t.note) LIKE ? OR LOWER(t.tags) LIKE ? OR LOWER(COALESCE(c.name, \'\')) LIKE ? OR LOWER(w.name) LIKE ?)'
-      );
-      params.push(kw, kw, kw, kw);
+      const rawKeyword = filter.keyword.trim().toLowerCase();
+      const kw = `%${rawKeyword}%`;
+      const keywordClauses = [
+        'LOWER(t.note) LIKE ?',
+        'LOWER(t.tags) LIKE ?',
+        "LOWER(COALESCE(c.name, '')) LIKE ?",
+        "LOWER(COALESCE(pc.name, '')) LIKE ?",
+        'LOWER(w.name) LIKE ?',
+        "LOWER(COALESCE(tw.name, '')) LIKE ?",
+      ];
+      params.push(kw, kw, kw, kw, kw, kw);
+      const amountKeyword = parseAmountKeyword(rawKeyword);
+      if (amountKeyword !== null) {
+        keywordClauses.push('ABS(t.amount) = ?', 't.admin_fee = ?');
+        params.push(amountKeyword, amountKeyword);
+      }
+      clauses.push(`(${keywordClauses.join(' OR ')})`);
     }
   }
 

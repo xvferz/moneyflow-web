@@ -1,7 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ChevronRight,
   CloudOff,
+  Eye,
+  EyeOff,
   RefreshCw,
   Search,
   Settings,
@@ -14,12 +16,14 @@ import type {
   SafeToSpendResult,
   TransactionDetailed,
   TransactionFilter,
+  TransactionType,
   WalletWithBalance,
 } from '@/core/models';
 import {
   daysSince,
   formatDateHeader,
-  formatRupiah,
+  formatRupiahDisplay,
+  formatTimeOnly,
   getMonthKey,
   getMonthLabel,
   safeParseTags,
@@ -27,6 +31,7 @@ import {
 import { DynamicIcon } from '@/ui/Icon';
 import {
   Card,
+  Chip,
   EmptyState,
   FadeIn,
   IconButton,
@@ -60,6 +65,82 @@ interface SectionGroup {
   data: TransactionDetailed[];
 }
 
+const TYPE_CHIPS: Array<{ value: TransactionType | 'all'; label: string }> = [
+  { value: 'all', label: 'Semua' },
+  { value: 'income', label: 'Masuk' },
+  { value: 'expense', label: 'Keluar' },
+  { value: 'transfer', label: 'Transfer' },
+];
+
+const SAFE_RING_RADIUS = 26;
+const SAFE_RING_CIRCUMFERENCE = 2 * Math.PI * SAFE_RING_RADIUS;
+
+function SafeToSpendRing({
+  ratio,
+  percent,
+  deficit,
+}: {
+  ratio: number;
+  percent: number;
+  deficit: boolean;
+}) {
+  const { reducedMotion } = useTheme();
+  const [ready, setReady] = useState(reducedMotion);
+
+  useEffect(() => {
+    if (reducedMotion) {
+      setReady(true);
+      return undefined;
+    }
+    const frame = requestAnimationFrame(() => setReady(true));
+    return () => cancelAnimationFrame(frame);
+  }, [reducedMotion]);
+
+  const safeRatio = Math.max(0, Math.min(1, Number.isFinite(ratio) ? ratio : 0));
+  const offset = SAFE_RING_CIRCUMFERENCE * (1 - (ready ? safeRatio : 0));
+
+  return (
+    <svg
+      className={cx('safe-ring', deficit && 'is-deficit')}
+      viewBox="0 0 64 64"
+      width="64"
+      height="64"
+      role="img"
+      aria-label={`${percent}% sisa dana aman dari saldo likuid`}
+    >
+      <circle
+        className="safe-ring-track"
+        cx="32"
+        cy="32"
+        r={SAFE_RING_RADIUS}
+        fill="none"
+        strokeWidth="6"
+      />
+      <circle
+        className="safe-ring-progress"
+        cx="32"
+        cy="32"
+        r={SAFE_RING_RADIUS}
+        fill="none"
+        strokeWidth="6"
+        strokeLinecap="round"
+        strokeDasharray={SAFE_RING_CIRCUMFERENCE}
+        strokeDashoffset={offset}
+        transform="rotate(-90 32 32)"
+      />
+      <text
+        className="safe-ring-text num"
+        x="32"
+        y="32"
+        textAnchor="middle"
+        dominantBaseline="central"
+      >
+        {percent}%
+      </text>
+    </svg>
+  );
+}
+
 export const HomeScreen = React.memo(function HomeScreen({
   wallets,
   categories,
@@ -76,8 +157,16 @@ export const HomeScreen = React.memo(function HomeScreen({
   refreshing,
   onRefresh,
 }: HomeScreenProps) {
-  const { theme, openSettings } = useTheme();
+  const { theme, openSettings, hideAmounts, toggleHideAmounts } = useTheme();
   const [filterVisible, setFilterVisible] = useState(false);
+
+  const safeRatio = useMemo(() => {
+    if (safeToSpend.eligibleBalance <= 0) return 0;
+    return Math.max(0, Math.min(1, safeToSpend.rawAvailable / safeToSpend.eligibleBalance));
+  }, [safeToSpend]);
+  const safePercent = Math.round(safeRatio * 100);
+
+  const rupiahFormatter = (value: number) => formatRupiahDisplay(value, hideAmounts);
 
   const netBalance = useMemo(
     () => wallets.filter((w) => w.is_archived === 0).reduce((s, w) => s + w.current_balance, 0),
@@ -128,6 +217,19 @@ export const HomeScreen = React.memo(function HomeScreen({
         actions={
           <>
             <IconButton
+              label={hideAmounts ? 'Tampilkan nominal' : 'Sembunyikan nominal'}
+              bordered
+              aria-pressed={hideAmounts}
+              onClick={toggleHideAmounts}
+              className="eye-toggle-btn"
+            >
+              {hideAmounts ? (
+                <EyeOff size={17} aria-hidden="true" />
+              ) : (
+                <Eye size={17} aria-hidden="true" />
+              )}
+            </IconButton>
+            <IconButton
               label="Buka pengaturan"
               bordered
               onClick={openSettings}
@@ -152,18 +254,26 @@ export const HomeScreen = React.memo(function HomeScreen({
           <Card className="hero-card">
             <div>
               <p className="hero-label">Total Saldo Bersih</p>
-              <RollingCurrency value={netBalance} className="hero-amount" />
+              <RollingCurrency value={netBalance} formatter={rupiahFormatter} className="hero-amount" />
             </div>
             <div>
               <div className="hero-divider" />
               <div className="hero-sub-row">
                 <div className="hero-stat">
                   <p className="hero-stat-label">Masuk</p>
-                  <RollingCurrency value={monthlyIncome} className="hero-stat-val" />
+                  <RollingCurrency
+                    value={monthlyIncome}
+                    formatter={rupiahFormatter}
+                    className="hero-stat-val"
+                  />
                 </div>
                 <div className="hero-stat hero-stat-right">
                   <p className="hero-stat-label">Keluar</p>
-                  <RollingCurrency value={monthlyExpense} className="hero-stat-val" />
+                  <RollingCurrency
+                    value={monthlyExpense}
+                    formatter={rupiahFormatter}
+                    className="hero-stat-val"
+                  />
                 </div>
               </div>
             </div>
@@ -178,31 +288,39 @@ export const HomeScreen = React.memo(function HomeScreen({
                   <p className="safe-label">Safe-to-Spend Harian</p>
                   <RollingCurrency
                     value={safeToSpend.dailyAmount}
+                    formatter={rupiahFormatter}
                     className="safe-value"
                   />
+                  <p className="safe-note">
+                    {safeToSpend.isDeficit
+                      ? `Defisit ${formatRupiahDisplay(safeToSpend.deficitAmount, hideAmounts)} setelah tagihan rutin & target bulan ini.`
+                      : `Sisa ${formatRupiahDisplay(safeToSpend.rawAvailable, hideAmounts)} setelah tagihan & target bulan ini.`}
+                  </p>
                 </div>
-                <span className="safe-status">
-                  {safeToSpend.isDeficit ? 'Defisit' : `${safeToSpend.remainingDays} hari`}
-                </span>
+                <div className="safe-ring-col">
+                  <SafeToSpendRing
+                    ratio={safeRatio}
+                    percent={safePercent}
+                    deficit={safeToSpend.isDeficit}
+                  />
+                  <span className="safe-status">
+                    {safeToSpend.isDeficit ? 'Defisit' : `${safeToSpend.remainingDays} hari`}
+                  </span>
+                </div>
               </div>
-              <p className="safe-note">
-                {safeToSpend.isDeficit
-                  ? `Defisit ${formatRupiah(safeToSpend.deficitAmount)} setelah tagihan rutin & target bulan ini.`
-                  : `Sisa ${formatRupiah(safeToSpend.rawAvailable)} setelah tagihan & target bulan ini.`}
-              </p>
             </div>
             <dl className="safe-breakdown">
               <div>
                 <dt>Saldo likuid</dt>
-                <dd>{formatRupiah(safeToSpend.eligibleBalance)}</dd>
+                <dd>{formatRupiahDisplay(safeToSpend.eligibleBalance, hideAmounts)}</dd>
               </div>
               <div>
                 <dt>Tagihan rutin</dt>
-                <dd>{formatRupiah(safeToSpend.remainingRecurringThisMonth)}</dd>
+                <dd>{formatRupiahDisplay(safeToSpend.remainingRecurringThisMonth, hideAmounts)}</dd>
               </div>
               <div>
                 <dt>Target bulan ini</dt>
-                <dd>{formatRupiah(safeToSpend.remainingGoalsDueThisMonth)}</dd>
+                <dd>{formatRupiahDisplay(safeToSpend.remainingGoalsDueThisMonth, hideAmounts)}</dd>
               </div>
             </dl>
           </Card>
@@ -228,8 +346,8 @@ export const HomeScreen = React.memo(function HomeScreen({
             type="search"
             value={filter.keyword || ''}
             onChange={(event) => onChangeFilter({ ...filter, keyword: event.target.value })}
-            placeholder="Cari catatan, tag, dompet..."
-            aria-label="Cari transaksi berdasarkan catatan, tag, atau dompet"
+            placeholder="Cari catatan, tag, dompet, kategori, nominal..."
+            aria-label="Cari transaksi berdasarkan catatan, tag, dompet, kategori, atau nominal"
             className="search-input"
           />
           {filter.keyword ? (
@@ -258,6 +376,26 @@ export const HomeScreen = React.memo(function HomeScreen({
             <span className="filter-count">{activeFilterCount}</span>
           ) : null}
         </button>
+      </div>
+
+      <div className="type-chips" role="group" aria-label="Filter tipe transaksi">
+        {TYPE_CHIPS.map((option) => (
+          <Chip
+            key={option.value}
+            label={option.label}
+            active={(filter.type ?? 'all') === option.value}
+            color={
+              option.value === 'income'
+                ? theme.income
+                : option.value === 'expense'
+                  ? theme.expense
+                  : option.value === 'transfer'
+                    ? theme.transfer
+                    : undefined
+            }
+            onClick={() => onChangeFilter({ ...filter, type: option.value })}
+          />
+        ))}
       </div>
 
       <h2 className="list-title">Riwayat Transaksi ({transactions.length})</h2>
@@ -323,10 +461,17 @@ export const HomeScreen = React.memo(function HomeScreen({
                       : item.category_name || (isIncome ? 'Pemasukan' : 'Pengeluaran');
 
                   const amountDisplay = isTransfer
-                    ? formatRupiah(item.amount)
+                    ? formatRupiahDisplay(item.amount, hideAmounts)
                     : isAdjustment
-                      ? formatRupiah(item.amount, true)
-                      : formatRupiah(isIncome ? item.amount : -item.amount, true);
+                      ? formatRupiahDisplay(item.amount, hideAmounts, true)
+                      : formatRupiahDisplay(isIncome ? item.amount : -item.amount, hideAmounts, true);
+
+                  const metaParts: string[] = [];
+                  if (item.note) metaParts.push(item.note);
+                  if (item.wallet_name) metaParts.push(item.wallet_name);
+                  if (item.admin_fee > 0) {
+                    metaParts.push(`admin ${formatRupiahDisplay(item.admin_fee, hideAmounts)}`);
+                  }
 
                   return (
                     <button
@@ -346,12 +491,17 @@ export const HomeScreen = React.memo(function HomeScreen({
                       <span className="tx-body">
                         <span className="tx-title">{title}</span>
                         <span className="tx-meta">
-                          {item.note ? `${item.note} · ` : ''}
-                          {item.wallet_name}
-                          {item.admin_fee > 0 ? ` · admin ${formatRupiah(item.admin_fee)}` : ''}
+                          <span className="tx-time num">{formatTimeOnly(item.date)}</span>
+                          {metaParts.length > 0 ? ` · ${metaParts.join(' · ')}` : ''}
                         </span>
                         {tags.length > 0 ? (
-                          <span className="tx-tags">{tags.map((t) => `#${t}`).join(' ')}</span>
+                          <span className="tx-tags">
+                            {tags.map((tag) => (
+                              <span key={tag} className="tx-tag-chip">
+                                #{tag}
+                              </span>
+                            ))}
+                          </span>
                         ) : null}
                       </span>
                       <span className="tx-amount num" style={{ color: amountColor }}>

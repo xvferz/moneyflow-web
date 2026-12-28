@@ -30,14 +30,12 @@ import {
   upsertBudget,
 } from '@/core/db/repositories';
 import {
-  formatRupiah,
+  formatRupiahDisplay,
   formatShortDate,
   formatThousandInput,
-  fromDateTimeLocalValue,
   getMonthKey,
   getWeekKey,
   parseUnsignedIntegerInput,
-  toDateTimeLocalValue,
   toIsoDateTime,
 } from '@/core/utils/format';
 import { useFeedback } from '@/ui/feedback';
@@ -46,6 +44,7 @@ import {
   Button,
   Card,
   Chip,
+  DateTimeInput,
   FadeIn,
   Field,
   IconButton,
@@ -85,7 +84,7 @@ export function BudgetsScreen({
   refreshing,
   onRefresh,
 }: BudgetsScreenProps) {
-  const { theme } = useTheme();
+  const { theme, hideAmounts } = useTheme();
   const { toast, confirm } = useFeedback();
   const [subTab, setSubTab] = useState<SubTab>('budgets');
 
@@ -120,6 +119,7 @@ export function BudgetsScreen({
   const [rCatId, setRCatId] = useState<string | null>(null);
   const [rFreq, setRFreq] = useState<RecurringFrequency>('monthly');
   const [rNextDate, setRNextDate] = useState(toIsoDateTime());
+  const [rNextValid, setRNextValid] = useState(true);
   const [savingRecurring, setSavingRecurring] = useState(false);
 
   const expenseCategories = useMemo(
@@ -266,7 +266,7 @@ export function BudgetsScreen({
       setContribGoal(null);
       setContribRaw('');
       await onRefresh();
-      toast(`Setoran ${formatRupiah(delta)} dicatat untuk ${goalName}.`);
+      toast(`Setoran ${formatRupiahDisplay(delta, hideAmounts)} dicatat untuk ${goalName}.`);
     } catch (err) {
       showError('Gagal', err, 'Gagal menambah progres.');
     } finally {
@@ -285,11 +285,19 @@ export function BudgetsScreen({
     setRCatId(expenseCategories[0]?.id || null);
     setRFreq('monthly');
     setRNextDate(toIsoDateTime());
+    setRNextValid(true);
     setRecModal(true);
   };
 
   const handleSaveRecurring = async (event?: FormEvent) => {
     event?.preventDefault();
+    if (!rNextValid) {
+      toast('Tanggal atau jam jadwal rutin tidak valid. Gunakan format DD/MM/YYYY dan HH:mm.', {
+        title: 'Jadwal tidak valid',
+        variant: 'warning',
+      });
+      return;
+    }
     try {
       setSavingRecurring(true);
       const tpl: RecurringTemplateTx = {
@@ -370,6 +378,13 @@ export function BudgetsScreen({
         ? 'Tambah Target'
         : 'Tambah Jadwal Rutin';
 
+  const hasTabItems =
+    subTab === 'budgets'
+      ? budgets.length > 0
+      : subTab === 'goals'
+        ? goals.length > 0
+        : recurringRules.length > 0;
+
   return (
     <div className="screen screen-budgets">
       <ScreenHeader title="Anggaran & Rutin" subtitle="Batas belanja, target, dan tagihan" />
@@ -386,13 +401,15 @@ export function BudgetsScreen({
           onChange={setSubTab}
           ariaLabel="Bagian anggaran, target, dan rutin"
         />
-        <Button
-          label={addCtaLabel}
-          icon={<Plus size={17} />}
-          capsule
-          onClick={handlePrimaryAdd}
-          className="budgets-add-btn"
-        />
+        {hasTabItems ? (
+          <Button
+            label={addCtaLabel}
+            icon={<Plus size={17} />}
+            capsule
+            onClick={handlePrimaryAdd}
+            className="budgets-add-btn"
+          />
+        ) : null}
       </div>
 
       {subTab === 'budgets' ? (
@@ -455,8 +472,12 @@ export function BudgetsScreen({
                     </div>
                     <ProgressBar ratio={b.ratio} color={statusColor} height={9} label={`Pemakaian anggaran ${b.category_name}`} />
                     <div className="item-footer">
-                      <span className="footer-text">Terpakai {formatRupiah(b.spent_amount)}</span>
-                      <span className="footer-text muted">Batas {formatRupiah(b.limit_amount)}</span>
+                      <span className="footer-text num">
+                        Terpakai {formatRupiahDisplay(b.spent_amount, hideAmounts)}
+                      </span>
+                      <span className="footer-text muted num">
+                        Batas {formatRupiahDisplay(b.limit_amount, hideAmounts)}
+                      </span>
                     </div>
                   </Card>
                 );
@@ -477,7 +498,7 @@ export function BudgetsScreen({
               <p className="empty-msg">
                 Buat target seperti Dana Darurat atau Beli Laptop untuk melacak progres.
               </p>
-              <Button label="Tambah Target" capsule onClick={() => openAddGoal()} className="empty-action" />
+              <Button label="Buat Target" capsule onClick={() => openAddGoal()} className="empty-action" />
             </div>
           </Card>
         ) : (
@@ -511,8 +532,9 @@ export function BudgetsScreen({
                       label={`Progres target ${g.name}`}
                     />
                     <div className="item-footer">
-                      <span className="footer-text">
-                        {formatRupiah(g.current_amount)} / {formatRupiah(g.target_amount)}
+                      <span className="footer-text num">
+                        {formatRupiahDisplay(g.current_amount, hideAmounts)} /{' '}
+                        {formatRupiahDisplay(g.target_amount, hideAmounts)}
                       </span>
                     </div>
                     <div className="goal-actions">
@@ -559,7 +581,7 @@ export function BudgetsScreen({
                 Jadwalkan tagihan listrik, sewa, atau gaji agar terlihat di Safe-to-Spend dan
                 pengingat di aplikasi.
               </p>
-              <Button label="Tambah Rutin" capsule onClick={openAddRecurring} className="empty-action" />
+              <Button label="Buat Rutin" capsule onClick={openAddRecurring} className="empty-action" />
             </div>
           </Card>
         ) : (
@@ -595,10 +617,10 @@ export function BudgetsScreen({
                     </div>
                     <div className="item-footer">
                       <span
-                        className="footer-amount"
+                        className="footer-amount num"
                         style={{ color: tpl.type === 'income' ? theme.income : theme.expense }}
                       >
-                        {formatRupiah(tpl.amount)}
+                        {formatRupiahDisplay(tpl.amount, hideAmounts)}
                       </span>
                       <div className="rec-actions">
                         <Button
@@ -721,8 +743,8 @@ export function BudgetsScreen({
         <form className="form-stack" onSubmit={(event) => void handleContributeGoal(event)}>
           {contribGoal ? (
             <p className="sheet-lead">
-              Terkumpul {formatRupiah(contribGoal.current_amount)} dari target{' '}
-              {formatRupiah(contribGoal.target_amount)}.
+              Terkumpul {formatRupiahDisplay(contribGoal.current_amount, hideAmounts)} dari target{' '}
+              {formatRupiahDisplay(contribGoal.target_amount, hideAmounts)}.
             </p>
           ) : null}
           <Field label="Nominal Setoran (Rp)" htmlFor="goal-contrib">
@@ -818,14 +840,11 @@ export function BudgetsScreen({
             htmlFor="rec-next"
             hint="Pengingat jatuh tempo muncul di dalam aplikasi saat MoneyFlow dibuka."
           >
-            <input
+            <DateTimeInput
               id="rec-next"
-              className="text-input"
-              type="datetime-local"
-              value={toDateTimeLocalValue(rNextDate)}
-              onChange={(event) => {
-                if (event.target.value) setRNextDate(fromDateTimeLocalValue(event.target.value));
-              }}
+              value={rNextDate}
+              onChange={setRNextDate}
+              onValidChange={setRNextValid}
             />
           </Field>
           <Button

@@ -15,6 +15,8 @@ const MONTH_NAMES_ID = [
 
 const DAY_NAMES_ID = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
 
+export const HIDDEN_RUPIAH = 'Rp••••••';
+
 export function formatRupiah(amount: number, showSign = false): string {
   const rounded = Math.round(amount);
   const abs = Math.abs(rounded);
@@ -41,6 +43,36 @@ export function formatCompactRupiah(amount: number): string {
     return `${sign}${Math.round(abs / 1_000)}rb`;
   }
   return `${sign}${Math.round(abs)}`;
+}
+
+export function formatRupiahDisplay(
+  amount: number,
+  hideAmounts: boolean,
+  showSign = false
+): string {
+  return hideAmounts ? HIDDEN_RUPIAH : formatRupiah(amount, showSign);
+}
+
+export function formatCompactRupiahDisplay(amount: number, hideAmounts: boolean): string {
+  return hideAmounts ? HIDDEN_RUPIAH : formatCompactRupiah(amount);
+}
+
+export function maskRupiahText(text: string): string {
+  return text.replace(/[-+]?Rp[\d.]+/g, HIDDEN_RUPIAH);
+}
+
+/**
+ * Accepts rupiah-style numeric keywords such as `25000`, `25.000`, or `Rp 25.000`
+ * and returns the integer amount for exact matching.
+ */
+export function parseAmountKeyword(keyword: string): number | null {
+  const cleaned = keyword
+    .trim()
+    .replace(/^rp\.?\s*/i, '')
+    .replace(/[.,\s]/g, '');
+  if (!/^\d+$/.test(cleaned)) return null;
+  const value = Number.parseInt(cleaned, 10);
+  return Number.isSafeInteger(value) && value > 0 ? value : null;
 }
 
 export function parseIntegerInput(raw: string): number {
@@ -186,6 +218,72 @@ export function formatDateTime(dateStr: string): string {
   if (!dateStr) return '-';
   const d = parseIsoDateTime(dateStr);
   return `${formatShortDate(dateStr)}, ${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+export function formatTimeOnly(dateStr: string): string {
+  if (!dateStr) return '--:--';
+  const d = parseIsoDateTime(dateStr);
+  if (Number.isNaN(d.getTime())) return '--:--';
+  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+export function formatDateInputValue(dateStr: string): string {
+  if (!dateStr) return '';
+  const d = parseIsoDateTime(dateStr);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${pad2(d.getDate())}/${pad2(d.getMonth() + 1)}/${d.getFullYear()}`;
+}
+
+export function formatTimeInputValue(dateStr: string): string {
+  if (!dateStr) return '';
+  const d = parseIsoDateTime(dateStr);
+  if (Number.isNaN(d.getTime())) return '';
+  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+}
+
+export function formatDateInputMask(raw: string): string {
+  const digits = raw.replace(/\D/g, '').slice(0, 8);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+}
+
+export function formatTimeInputMask(raw: string): string {
+  const digits = raw.replace(/\D/g, '').slice(0, 4);
+  if (digits.length <= 2) return digits;
+  return `${digits.slice(0, 2)}:${digits.slice(2)}`;
+}
+
+/**
+ * Parses Indonesian `DD/MM/YYYY` + 24-hour `HH:mm` drafts into the stored
+ * `YYYY-MM-DD HH:mm:ss` format. Returns null for incomplete/invalid values.
+ */
+export function parseIndonesianDateTime(dateText: string, timeText: string): string | null {
+  const dateMatch = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(dateText.trim());
+  const timeMatch = /^(\d{2}):(\d{2})$/.exec(timeText.trim());
+  if (!dateMatch || !timeMatch) return null;
+
+  const day = Number.parseInt(dateMatch[1], 10);
+  const month = Number.parseInt(dateMatch[2], 10);
+  const year = Number.parseInt(dateMatch[3], 10);
+  const hour = Number.parseInt(timeMatch[1], 10);
+  const minute = Number.parseInt(timeMatch[2], 10);
+
+  if (year < 1900 || year > 2200 || month < 1 || month > 12 || day < 1 || day > 31) return null;
+  if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return null;
+
+  const check = new Date(year, month - 1, day, hour, minute, 0);
+  if (
+    check.getFullYear() !== year ||
+    check.getMonth() !== month - 1 ||
+    check.getDate() !== day ||
+    check.getHours() !== hour ||
+    check.getMinutes() !== minute
+  ) {
+    return null;
+  }
+
+  return `${year}-${pad2(month)}-${pad2(day)} ${pad2(hour)}:${pad2(minute)}:00`;
 }
 
 /** Converts `YYYY-MM-DD HH:MM:SS` to the value format required by `<input type="datetime-local">`. */

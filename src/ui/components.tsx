@@ -9,7 +9,15 @@ import React, {
 } from 'react';
 import { createPortal } from 'react-dom';
 import { LoaderCircle, X } from 'lucide-react';
-import { formatRupiah, formatThousandInput } from '@/core/utils/format';
+import {
+  formatDateInputMask,
+  formatDateInputValue,
+  formatRupiah,
+  formatThousandInput,
+  formatTimeInputMask,
+  formatTimeInputValue,
+  parseIndonesianDateTime,
+} from '@/core/utils/format';
 import { useTheme } from './theme';
 
 export function cx(...classes: Array<string | false | null | undefined>): string {
@@ -151,7 +159,7 @@ interface FadeInProps {
 
 export function FadeIn({ children, delay = 0, className }: FadeInProps) {
   return (
-    <div className={cx('fade-in', className)} style={{ animationDelay: `${delay}ms` }}>
+    <div className={cx('fade-in', className)} style={{ animationDelay: `${Math.min(delay, 40)}ms` }}>
       {children}
     </div>
   );
@@ -262,6 +270,94 @@ export function MoneyInput({
         aria-label={ariaLabel}
         onChange={(event) => onChangeValue(formatThousandInput(event.target.value, allowNegative))}
       />
+    </div>
+  );
+}
+
+interface DateTimeInputProps {
+  id: string;
+  value: string;
+  onChange: (next: string) => void;
+  onValidChange?: (valid: boolean) => void;
+}
+
+/**
+ * Indonesian date + 24-hour time input (`DD/MM/YYYY` and `HH:mm`) that emits the
+ * stored `YYYY-MM-DD HH:mm:ss` value only when both parts form a valid date.
+ */
+export function DateTimeInput({ id, value, onChange, onValidChange }: DateTimeInputProps) {
+  const [dateText, setDateText] = useState(() => formatDateInputValue(value));
+  const [timeText, setTimeText] = useState(() => formatTimeInputValue(value));
+  const lastValueRef = useRef(value);
+  const onChangeRef = useRef(onChange);
+  const onValidChangeRef = useRef(onValidChange);
+
+  useEffect(() => {
+    onChangeRef.current = onChange;
+    onValidChangeRef.current = onValidChange;
+  });
+
+  useEffect(() => {
+    if (value !== lastValueRef.current) {
+      lastValueRef.current = value;
+      setDateText(formatDateInputValue(value));
+      setTimeText(formatTimeInputValue(value));
+    }
+  }, [value]);
+
+  const valid = parseIndonesianDateTime(dateText, timeText) !== null;
+
+  useEffect(() => {
+    onValidChangeRef.current?.(valid);
+  }, [valid]);
+
+  const updateDraft = (nextDate: string, nextTime: string) => {
+    setDateText(nextDate);
+    setTimeText(nextTime);
+    const parsed = parseIndonesianDateTime(nextDate, nextTime);
+    if (parsed) {
+      lastValueRef.current = parsed;
+      onChangeRef.current(parsed);
+    }
+  };
+
+  return (
+    <div className="date-time-wrap">
+      <div className="date-time-input">
+        <input
+          id={id}
+          className="text-input date-time-date num"
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          value={dateText}
+          placeholder="DD/MM/YYYY"
+          maxLength={10}
+          aria-label="Tanggal (DD/MM/YYYY)"
+          aria-invalid={!valid || undefined}
+          onChange={(event) => updateDraft(formatDateInputMask(event.target.value), timeText)}
+        />
+        <span className="date-time-sep" aria-hidden="true">
+          ·
+        </span>
+        <input
+          className="text-input date-time-time num"
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          value={timeText}
+          placeholder="HH:mm"
+          maxLength={5}
+          aria-label="Jam (HH:mm)"
+          aria-invalid={!valid || undefined}
+          onChange={(event) => updateDraft(dateText, formatTimeInputMask(event.target.value))}
+        />
+      </div>
+      {!valid ? (
+        <p className="date-time-error" role="status">
+          Gunakan format tanggal DD/MM/YYYY dan jam HH:mm.
+        </p>
+      ) : null}
     </div>
   );
 }

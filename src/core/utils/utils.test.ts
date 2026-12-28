@@ -10,9 +10,20 @@ import type {
 import { createPinHash, verifyPin } from '@/core/utils/crypto';
 import {
   formatCompactRupiah,
+  formatCompactRupiahDisplay,
+  formatDateInputMask,
+  formatDateInputValue,
   formatRupiah,
+  formatRupiahDisplay,
   formatThousandInput,
+  formatTimeInputMask,
+  formatTimeInputValue,
+  formatTimeOnly,
+  HIDDEN_RUPIAH,
+  maskRupiahText,
+  parseAmountKeyword,
   parseIntegerInput,
+  parseIndonesianDateTime,
   parseUnsignedIntegerInput,
   safeParseTags,
 } from '@/core/utils/format';
@@ -111,6 +122,37 @@ describe('format helpers', () => {
     expect(safeParseTags('["kerja","rutin"]')).toEqual(['kerja', 'rutin']);
     expect(safeParseTags('bukan json')).toEqual([]);
     expect(safeParseTags('["a", 2, ""]')).toEqual(['a']);
+  });
+
+  it('masks rupiah amounts and extracts numeric search keywords', () => {
+    expect(formatRupiahDisplay(1_234_567, true)).toBe(HIDDEN_RUPIAH);
+    expect(formatRupiahDisplay(2_000, false, true)).toBe('+Rp2.000');
+    expect(formatRupiahDisplay(-1_500, true, true)).toBe(HIDDEN_RUPIAH);
+    expect(formatCompactRupiahDisplay(2_500_000, true)).toBe(HIDDEN_RUPIAH);
+    expect(formatCompactRupiahDisplay(2_500_000, false)).toBe('2.5jt');
+    expect(maskRupiahText('Saldo Rp1.234.567 dan +Rp25.000')).toBe(
+      `Saldo ${HIDDEN_RUPIAH} dan ${HIDDEN_RUPIAH}`
+    );
+    expect(parseAmountKeyword('25000')).toBe(25_000);
+    expect(parseAmountKeyword('25.000')).toBe(25_000);
+    expect(parseAmountKeyword('Rp 25.000')).toBe(25_000);
+    expect(parseAmountKeyword('25rb')).toBeNull();
+    expect(parseAmountKeyword('0')).toBeNull();
+    expect(parseAmountKeyword('makan')).toBeNull();
+  });
+
+  it('formats Indonesian date/time inputs and validates them', () => {
+    expect(formatDateInputValue('2026-06-12 14:05:00')).toBe('12/06/2026');
+    expect(formatTimeInputValue('2026-06-12 14:05:00')).toBe('14:05');
+    expect(formatDateInputMask('12062026')).toBe('12/06/2026');
+    expect(formatDateInputMask('1206')).toBe('12/06');
+    expect(formatTimeInputMask('1405')).toBe('14:05');
+    expect(formatTimeInputMask('9')).toBe('9');
+    expect(parseIndonesianDateTime('12/06/2026', '14:05')).toBe('2026-06-12 14:05:00');
+    expect(parseIndonesianDateTime('31/02/2026', '14:05')).toBeNull();
+    expect(parseIndonesianDateTime('12/06/2026', '24:00')).toBeNull();
+    expect(parseIndonesianDateTime('12/6/2026', '14:05')).toBeNull();
+    expect(formatTimeOnly('2026-06-12 14:05:00')).toBe('14:05');
   });
 });
 
@@ -376,11 +418,83 @@ describe('computeWeeklyInsights', () => {
     });
     expect(insights[1]).toMatchObject({
       categoryName: 'Transportasi',
-      severity: 'positive',
+      severity: 'info',
       percentChange: -80,
       thisWeekAmount: 20_000,
       avgFourWeeksAmount: 100_000,
     });
+  });
+
+  it('does not flag changes inside the 20% rise and 15% drop thresholds', () => {
+    const transactions: TransactionDetailed[] = [
+      ...buildHistory('c-makan', 'Makan', 100_000),
+      tx({
+        amount: 120_000,
+        date: '2026-06-09 12:00:00',
+        category_id: 'c-makan-child',
+        parent_category_id: 'c-makan',
+        parent_category_name: 'Makan',
+      }),
+      ...buildHistory('c-transport', 'Transportasi', 100_000),
+      tx({
+        amount: 85_000,
+        date: '2026-06-10 08:00:00',
+        category_id: 'c-transport-child',
+        parent_category_id: 'c-transport',
+        parent_category_name: 'Transportasi',
+      }),
+    ];
+
+    expect(computeWeeklyInsights(transactions, now)).toEqual([]);
+  });
+
+  it('falls back to the top category this week and due recurring bills when history is short', () => {
+    const transactions: TransactionDetailed[] = [
+      tx({
+        amount: 120_000,
+        date: '2026-06-09 10:00:00',
+        parent_category_id: 'c-makan',
+        parent_category_name: 'Makan',
+      }),
+      tx({
+        amount: 45_000,
+        date: '2026-06-10 10:00:00',
+        parent_category_id: 'c-transport',
+        parent_category_name: 'Transportasi',
+      }),
+    ];
+    const rules: RecurringRule[] = [
+      recurringRule(
+        'r-listrik',
+        { type: 'expense', amount: 150_000, admin_fee: 0, wallet_id: 'w-tunai' },
+        '2026-06-15 08:00:00'
+      ),
+      recurringRule(
+        'r-liburan',
+        { type: 'expense', amount: 500_000, admin_fee: 0, wallet_id: 'w-tunai' },
+        '2026-06-25 08:00:00'
+      ),
+      recurringRule(
+        'r-nonaktif',
+        { type: 'expense', amount: 50_000, admin_fee: 0, wallet_id: 'w-tunai' },
+        '2026-06-13 08:00:00',
+        'monthly',
+        false
+      ),
+    ];
+
+    const insights = computeWeeklyInsights(transactions, now, rules);
+    expect(insights).toHaveLength(2);
+    expect(insights[0]).toMatchObject({
+      categoryName: 'Makan',
+      severity: 'info',
+      thisWeekAmount: 120_000,
+    });
+    expect(insights[1]).toMatchObject({
+      id: 'insight-recurring-soon',
+      severity: 'warning',
+    });
+    expect(insights[1].title).toContain('1 tagihan rutin');
   });
 
   it('counts transfer admin fees as Biaya Admin spending', () => {

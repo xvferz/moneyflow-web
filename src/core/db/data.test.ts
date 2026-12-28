@@ -139,6 +139,15 @@ describe('database bootstrap and repositories', () => {
     const filtered = await getTransactionsDetailed({ keyword: 'makan' });
     expect(filtered).toHaveLength(1);
     expect(filtered[0]).toMatchObject({ type: 'expense', amount: 75_000, category_name: 'Makan' });
+
+    const byAmount = await getTransactionsDetailed({ keyword: '75000' });
+    expect(byAmount.some((t) => t.amount === 75_000)).toBe(true);
+    const byDottedAmount = await getTransactionsDetailed({ keyword: '75.000' });
+    expect(byDottedAmount.some((t) => t.amount === 75_000)).toBe(true);
+    const byWallet = await getTransactionsDetailed({ keyword: 'gopay' });
+    expect(byWallet.length).toBeGreaterThanOrEqual(1);
+    const byCategory = await getTransactionsDetailed({ keyword: 'gaji' });
+    expect(byCategory.some((t) => t.type === 'income')).toBe(true);
   });
 
   it('archives wallets and categories that are still in use, deletes unused ones', async () => {

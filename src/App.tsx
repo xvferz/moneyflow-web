@@ -58,6 +58,8 @@ import {
   applyThemeToDocument,
   buildTheme,
   isPaletteId,
+  rememberThemeMode,
+  readThemeModeHint,
   ThemeContext,
   type PaletteId,
   type ThemeContextValue,
@@ -97,8 +99,9 @@ export default function App() {
   const { toast } = useFeedback();
 
   const [activeTab, setActiveTab] = useState<TabKey>('home');
-  const [themeMode, setThemeMode] = useState<'light' | 'dark'>('light');
+  const [themeMode, setThemeMode] = useState<'light' | 'dark'>(readThemeModeHint);
   const [paletteId, setPaletteIdState] = useState<PaletteId>('forest');
+  const [hideAmounts, setHideAmounts] = useState(false);
   const [reducedMotion, setReducedMotion] = useState<boolean>(readReducedMotion);
   const [settingsVisible, setSettingsVisible] = useState(false);
   const [showSplash, setShowSplash] = useState(true);
@@ -143,6 +146,7 @@ export default function App() {
 
   useEffect(() => {
     applyThemeToDocument(theme);
+    rememberThemeMode(theme.mode);
   }, [theme]);
 
   // Track OS reduced-motion preference so animations stay optional.
@@ -236,6 +240,7 @@ export default function App() {
         if (isPaletteId(metaMap.palette_id)) {
           setPaletteIdState(metaMap.palette_id);
         }
+        setHideAmounts(metaMap.hide_amounts === '1');
 
         const pinConfigured = Boolean(metaMap.pin_hash && metaMap.pin_salt);
         if (!pinConfigured) setIsUnlocked(true);
@@ -342,6 +347,19 @@ export default function App() {
     [toast]
   );
 
+  const toggleHideAmounts = useCallback(() => {
+    setHideAmounts((prev) => {
+      const next = !prev;
+      void setMeta('hide_amounts', next ? '1' : '0').catch((err: unknown) => {
+        toast(err instanceof Error ? err.message : 'Gagal menyimpan preferensi nominal.', {
+          title: 'Gagal',
+          variant: 'error',
+        });
+      });
+      return next;
+    });
+  }, [toast]);
+
   const handleUnlock = useCallback(() => setIsUnlocked(true), []);
 
   const safeToSpend = useMemo(
@@ -349,7 +367,10 @@ export default function App() {
     [wallets, recurringRules, goals]
   );
 
-  const insights = useMemo(() => computeWeeklyInsights(allTransactions), [allTransactions]);
+  const insights = useMemo(
+    () => computeWeeklyInsights(allTransactions, new Date(), recurringRules),
+    [allTransactions, recurringRules]
+  );
 
   const pinEnabled = Boolean(meta.pin_hash && meta.pin_salt);
   const pinLength = Math.max(4, Math.min(6, Number(meta.pin_length) || 4));
@@ -368,11 +389,13 @@ export default function App() {
       theme,
       paletteId,
       reducedMotion,
+      hideAmounts,
       toggleTheme,
       setPaletteId,
       openSettings,
+      toggleHideAmounts,
     }),
-    [theme, paletteId, reducedMotion, toggleTheme, setPaletteId, openSettings]
+    [theme, paletteId, reducedMotion, hideAmounts, toggleTheme, setPaletteId, openSettings, toggleHideAmounts]
   );
 
   const activeScreen =
@@ -485,12 +508,14 @@ export default function App() {
             <div className="app-shell">
               <aside className="sidebar">
                 <div className="sidebar-brand">
-                  <img
-                    src={assetUrl('brand-mark.png')}
-                    alt=""
-                    className="sidebar-logo"
-                    draggable={false}
-                  />
+                  <span className="sidebar-logo-frame" aria-hidden="true">
+                    <img
+                      src={assetUrl('brand-mark.png')}
+                      alt=""
+                      className="sidebar-logo"
+                      draggable={false}
+                    />
+                  </span>
                   <div>
                     <p className="sidebar-name">MoneyFlow</p>
                     <p className="sidebar-tagline">Buku kas pribadi</p>
@@ -635,12 +660,14 @@ export default function App() {
 
         {showSplash ? (
           <div className={cx('splash', splashLeaving && 'is-leaving')} aria-hidden="true">
-            <img
-              src={assetUrl('moneyflow-logo.png')}
-              alt=""
-              className="splash-logo"
-              draggable={false}
-            />
+            <div className="splash-logo-frame">
+              <img
+                src={assetUrl('moneyflow-logo.png')}
+                alt=""
+                className="splash-logo"
+                draggable={false}
+              />
+            </div>
           </div>
         ) : null}
       </div>

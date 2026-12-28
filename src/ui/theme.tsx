@@ -141,6 +141,28 @@ export function buildTheme(mode: 'light' | 'dark', paletteId: PaletteId = 'fores
 export const LIGHT_THEME: ThemePalette = buildTheme('light', 'forest');
 export const DARK_THEME: ThemePalette = buildTheme('dark', 'forest');
 
+export type ThemeMode = 'light' | 'dark';
+export const THEME_HINT_KEY = 'moneyflow-theme';
+
+/** Syncs the splash with the last saved mode before app_meta loads from IndexedDB. */
+export function readThemeModeHint(): ThemeMode {
+  try {
+    return typeof localStorage !== 'undefined' && localStorage.getItem(THEME_HINT_KEY) === 'dark'
+      ? 'dark'
+      : 'light';
+  } catch {
+    return 'light';
+  }
+}
+
+export function rememberThemeMode(mode: ThemeMode): void {
+  try {
+    if (typeof localStorage !== 'undefined') localStorage.setItem(THEME_HINT_KEY, mode);
+  } catch {
+    // Storage can be unavailable (private mode/quota); app_meta stays authoritative.
+  }
+}
+
 export function isPaletteId(value: string | undefined | null): value is PaletteId {
   return Boolean(value) && PALETTE_OPTIONS.some((opt) => opt.id === value);
 }
@@ -183,18 +205,22 @@ export interface ThemeContextValue {
   theme: ThemePalette;
   paletteId: PaletteId;
   reducedMotion: boolean;
+  hideAmounts: boolean;
   toggleTheme: () => void;
   setPaletteId: (id: PaletteId) => void;
   openSettings: () => void;
+  toggleHideAmounts: () => void;
 }
 
 export const ThemeContext = createContext<ThemeContextValue>({
   theme: LIGHT_THEME,
   paletteId: 'forest',
   reducedMotion: false,
+  hideAmounts: false,
   toggleTheme: () => undefined,
   setPaletteId: () => undefined,
   openSettings: () => undefined,
+  toggleHideAmounts: () => undefined,
 });
 
 export function useTheme(): ThemeContextValue {

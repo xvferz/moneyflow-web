@@ -11,6 +11,13 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon.png" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>MoneyFlow | Catatan keuangan pribadi</title>
+    <script>
+      try {
+        if (localStorage.getItem('moneyflow-theme') === 'dark') {
+          document.documentElement.dataset.theme = 'dark';
+        }
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>
