@@ -160,6 +160,8 @@ export const ReportsScreen = React.memo(function ReportsScreen({
             </div>
             <div className="ratio-accent" style={{ color: surplus >= 0 ? theme.income : theme.expense }}>
               <ProgressBar
+                key={`ratio-${period}`}
+                animated
                 ratio={Math.max(0, Math.min(1, savingsRatio / 100))}
                 color={surplus >= 0 ? theme.income : theme.expense}
                 height={10}
@@ -251,13 +253,15 @@ export const ReportsScreen = React.memo(function ReportsScreen({
                     ))}
                   </div>
                   <div
+                    key={`bars-${period}`}
                     className="chart-months"
                     style={{ gridTemplateColumns: `repeat(${periodMonths}, minmax(0, 1fr))` }}
                   >
-                    {chart.months.map((pt) => (
+                    {chart.months.map((pt, index) => (
                       <div
                         key={pt.monthKey}
                         className="chart-month"
+                        style={{ '--bar-delay': `${index * 40}ms` } as React.CSSProperties}
                         aria-label={`${pt.label}: masuk ${formatRupiahDisplay(
                           pt.income,
                           hideAmounts
@@ -323,6 +327,7 @@ export const ReportsScreen = React.memo(function ReportsScreen({
               <div className="donut-layout">
                 <div className="donut-chart-wrap">
                   <svg
+                    key={`donut-${period}`}
                     className="donut-chart"
                     viewBox="0 0 100 100"
                     role="img"
@@ -342,6 +347,7 @@ export const ReportsScreen = React.memo(function ReportsScreen({
                     {donut.segments.map(({ cat, dash, offset }) => (
                       <circle
                         key={cat.categoryId}
+                        className="donut-segment"
                         cx="50"
                         cy="50"
                         r={DONUT_RADIUS}

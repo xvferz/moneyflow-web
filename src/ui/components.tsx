@@ -426,9 +426,11 @@ interface ProgressBarProps {
   color?: string;
   height?: number;
   label?: string;
+  /** Grows the fill from 0 on mount (remount via key to replay). */
+  animated?: boolean;
 }
 
-export function ProgressBar({ ratio, color, height = 8, label }: ProgressBarProps) {
+export function ProgressBar({ ratio, color, height = 8, label, animated = false }: ProgressBarProps) {
   const safe = Number.isFinite(ratio) ? Math.max(0, Math.min(1, ratio)) : 0;
   const pct = Math.round(safe * 100);
   return (
@@ -442,7 +444,7 @@ export function ProgressBar({ ratio, color, height = 8, label }: ProgressBarProp
       aria-label={label}
     >
       <div
-        className="progress-fill"
+        className={animated ? 'progress-fill is-animated' : 'progress-fill'}
         style={{ width: `${pct}%`, backgroundColor: color ?? 'var(--primary)' }}
       />
     </div>
